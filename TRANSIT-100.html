@@ -457,6 +457,8 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
 .gapmark:after{bottom:0;top:auto;transform:rotate(180deg)}
 #stage.game .band small{font-size:13px}
 #stage.game .values b{font-size:21px}
+.ayn:has(#stage.game[data-phase=ready]){cursor:pointer}
+#stage.game[data-phase=ready] .option{pointer-events:none}
 </style></head><body><script>
 (function (global) {
   "use strict";
@@ -667,6 +669,12 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
     function go(){show('game')}
     function toast(msg){const n=get('#notice');if(!n)return;n.textContent=msg;clearTimeout(toast.t);toast.t=setTimeout(()=>n.textContent='',1400)}
     let pressAt=null;root.addEventListener('pointerdown',e=>{pressAt=e.target.closest('#mainAction')?primaryAction:null});root.addEventListener('click',e=>{
+      // Handle the completed tap once. Revealing the cards cannot also select one.
+      if(current==='game' && get('#stage').dataset.phase==='ready' &&
+         !e.target.closest('#menu,#audio,#mainAction')){
+        get('#mainAction').click();
+        return;
+      }
       const b=e.target.closest('button');if(!b||!ui.contains(b)||b.disabled||b.hasAttribute('data-answer'))return;
       const a=b.dataset.a,k=b.dataset.pref;
       if(k||a==='sound'){const name=k||'sound';S[name]=!S[name];applySettings();save();updatePrefs();sfx('tap');haptic(8);return}
@@ -855,7 +863,7 @@ function start(stage,ctx){
 
 const transit=AynShell.create({
  id:'transit-ayn-100-run',title:['Which is','bigger?'],levels:pairs.map((p,i)=>({name:jokes[i]})),
- howTo:['Tap Show objects when you’re ready.','Compare the distance between each arrow’s tips. You have five seconds.','Sizes are examples. A miss brings two new objects on the same level.'],
+ howTo:['Tap anywhere to reveal both objects.','Compare the distance between each arrow’s tips. You have five seconds.','Sizes are examples. A miss brings two new objects on the same level.'],
  game:{start}
 });
 </script><script type="text/plain" id="font-licenses">Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
