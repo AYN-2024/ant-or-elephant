@@ -641,8 +641,8 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
         el.innerHTML=header(inGame?'Paused':'Menu')+'<div class="stacked">'+(inGame?action('restart','Restart level')+action('quit','Main menu','ink'):'<div class="feature">'+picture('room',240)+'</div>')+'</div><div class="dock">'+dock()+'</div>';
         primary(inGame?'Resume':'Back',inGame?resume:()=>show('menu'));
       }else if(name==='settings'){
-        const rows=[['sound','Sound'],['haptics','Haptics'],['calm','Calm motion'],['advance','Auto-advance']];
-        el.innerHTML=header('Settings')+'<div class="settingsList">'+rows.map(([key,label])=>'<div class="pref">'+label+'<button data-pref="'+key+'" aria-label="'+label+'"></button></div>').join('')+'<p>Auto-advance moves on after 1.5 seconds. Switch it off to study a poster.</p></div>';
+        const rows=[['sound','Sound'],['haptics','Haptics'],['calm','Calm motion'],['advance','Auto-retry on timeout']];
+        el.innerHTML=header('Settings')+'<div class="settingsList">'+rows.map(([key,label])=>'<div class="pref">'+label+'<button data-pref="'+key+'" aria-label="'+label+'"></button></div>').join('')+'<p>When time runs out, offer a new pair after 1.5 seconds. Result posters always wait for you.</p></div>';
         updatePrefs();primary('Done',back);
       }else if(name==='how'){
         el.innerHTML=header('How to play')+'<div class="directions">'+howTo.map((label,i)=>'<p><b>'+(i+1)+'</b><span>'+label+'</span></p>').join('')+'</div>';
@@ -796,7 +796,7 @@ function start(stage,ctx){
   if(phase==='opening'){phase='question';render();return}
   if(phase==='question'){phase='timeout';render();return}
   if(phase==='mark'){phase='reveal';render();return}
-  if(phase==='reveal'||phase==='timeout')advance()
+  if(phase==='timeout')advance()
  }
  function wait(ms){cancelAnimationFrame(anim);remaining=ms;until=performance.now()+ms;anim=requestAnimationFrame(step)}
  function advance(){
@@ -823,7 +823,7 @@ function start(stage,ctx){
   if(phase==='reveal'){
     stage.innerHTML='<div class="resultTitle"><h1>'+headline+'</h1><p>'+fact(win?b:a,win?a:b)+'</p></div><div class="centered">'+poster(a,b)+'</div><div class="status">'+(right?(ctx.levelIndex%5===4?'Tough level cleared!':'Correct!'):'Same level, new pair')+'</div>';
     ctx.primary(right?ctx.levelIndex===99?'Finish':'Next level':'Try again',advance);
-    const block=$('.centered');block.style.setProperty('--idealStage',$('.postcard').style.getPropertyValue('--ideal'));fit();if(ctx.settings.advance)wait(resuming&&remaining>0?remaining:1500);return
+    const block=$('.centered');block.style.setProperty('--idealStage',$('.postcard').style.getPropertyValue('--ideal'));fit();return
   }
   if(phase==='timeout'){
     stage.innerHTML='<div class="resultTitle"><h1>Time’s up!</h1><p>Same level, new pair</p></div><div class="centered timeout">'+picture('late',214)+'</div><div class="status">Level '+String(ctx.levelIndex+1).padStart(2,'0')+'</div>';
