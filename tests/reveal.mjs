@@ -33,6 +33,30 @@ const { transit, mm, equation, pairFact, REVEAL_MS, revealEase, closeView, gapRa
 const {levels, defaults, game} = transit;
 assert.deepEqual([...homePoster().matchAll(/<image href="([^"]+)"/g)].map(m => m[1]),
   [images.b.src, images.g.src], 'Home poster should reuse the in-game bus and giraffe');
+// Cover and level 5 must tell the same story. Read the real SVG viewBoxes so
+// transparent padding or a stale aspect ratio cannot silently shrink an object.
+const poster = homePoster();
+assert.doesNotMatch(poster, /clip-path|hatch|<ellipse\b|<mask\b/i, 'Both figures must be visible on a single ground line');
+const [busBox, giraffeBox] = Array.from(poster.matchAll(/<image\b[^>]+>/g), m =>
+  Object.fromEntries([...m[0].matchAll(/\b(x|y|width|height)="([\d.]+)"/g)].map(q => [q[1], Number(q[2])])));
+const near = (a, b, name) => assert.ok(Math.abs(a-b) < 1e-6, name);
+near(giraffeBox.height / busBox.height, mm('g') / mm('b'), 'Preserve the level 5 scale');
+near(giraffeBox.y + giraffeBox.height, busBox.y + busBox.height, 'Same baseline for hooves and tires');
+for (const [k, box] of [['b', busBox], ['g', giraffeBox]]) {
+  const src=images[k].src;
+  const asset = src.startsWith('data:') ? Buffer.from(src.split(',')[1], 'base64') : read('wib/'+src.split('?')[0]);
+  const [,w,h] = asset.toString().match(/viewBox="0 0 (\d+) (\d+)"/);
+  near(box.width / box.height, w/h, k + ' must retain its native proportions');
+  if (k === 'b') {
+    const svg = asset.toString();
+    const tires = [...svg.matchAll(/href="#wheel" x="(\d+)" y="(\d+)"/g)];
+    assert.equal(tires.length, 2);
+    const radius = +svg.match(/id="wheel"[\s\S]*?<circle r="(\d+)"/)[1];
+    tires.forEach(tire=>near(+tire[2] + radius, +h, 'Each tire touches the baseline'));
+    assert.ok(giraffeBox.x > busBox.x + (+tires[0][1]+radius)*box.width/w);
+    assert.ok(giraffeBox.x+giraffeBox.width < busBox.x + (+tires[1][1]-radius)*box.width/w);
+  }
+}
 assert.equal(levels.length, 100);
 // Fingerprint IDs, order, and millimeter values. This deliberately ignores jokes and side randomization.
 assert.equal(sha(JSON.stringify(levels.map(p => p.map(k => [k, mm(k)])))),
