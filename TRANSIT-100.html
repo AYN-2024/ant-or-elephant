@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><base href="./wib/"><meta name="application-version" content="wib-100-20261216"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fcf7ec"><link rel="icon" href="data:,"><link rel="preload" href="img/ride.webp?c22fdd5" as="image"><title>Which is bigger? • AYN Beirut</title><style>@font-face{font-family:"Barlow Condensed";font-weight:900;src:url(font-110828.ttf) format("truetype")}
+<!doctype html><html lang="en"><head><base href="./wib/"><meta name="application-version" content="wib-100-20261216-r2"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fcf7ec"><link rel="icon" href="data:,"><link rel="preload" href="img/g.svg?92d37da" as="image"><link rel="preload" href="img/b.svg?97d7e36" as="image"><title>Which is bigger? • AYN Beirut</title><style>@font-face{font-family:"Barlow Condensed";font-weight:900;src:url(font-110828.ttf) format("truetype")}
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(font-109912.ttf) format("truetype")}
 @font-face{font-family:"IBM Plex Mono";font-weight:500;src:url(font-136704.ttf) format("truetype")}/* AYN Shell Kit · style D "Arcade x AYN" · PORTRAIT v0.3
    Portrait-first: the UI lives in a 360-unit-wide frame that scales to the screen width
@@ -369,6 +369,7 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
 .ayn:not([data-screen=menu]):not([data-screen=game]) .ayn-frame:before,.ayn:not([data-screen=menu]):not([data-screen=game]) .ayn-frame:after{opacity:.12}
 .ayn-bar i{width:0;transition:width .1s ease}
 #stage .feature .obj{object-fit:contain}
+.homePoster{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
 #rail span.here{background:#ffca39}
 #rail small{pointer-events:none}
 #notice{bottom:106px;z-index:20}
@@ -381,11 +382,10 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
 .game .info:before,.detail button:before{content:'';position:absolute;inset:-10px}
 .game .plotArea{position:absolute;top:89px;bottom:31px;width:100%;left:0}
 .game canvas{position:absolute;width:100%;height:100%;left:0;top:0;pointer-events:none}
-.ayn .answer,.ayn .fast{position:absolute;inset:0 50% 0 0;border:0;padding:0;appearance:none;background:none;box-shadow:none}
+.ayn .answer{position:absolute;inset:0 50% 0 0;border:0;padding:0;appearance:none;background:none;box-shadow:none}
 .ayn .answer[data-answer="0"]{right:calc(360px - var(--split,180px))}
 .ayn .answer[data-answer="1"]{inset:0 0 0 var(--split,180px)}
 .ayn .answer:active{background:linear-gradient(0deg,#ffc32225,transparent)}
-.ayn .fast{inset:0;z-index:2}
 #stage.game .endline{font:bold 15px/1.22 Arial;letter-spacing:-.35px;position:absolute;bottom:4px;left:8px;right:8px;display:flex;justify-content:center;gap:10px}
 .good,.game[data-phase=timeout] .endline{color:#056550}.bad{color:#9f2d1c}
 .gapLabel{animation:bop .44s ease-in-out}
@@ -496,6 +496,7 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
     if (cfg.modes && !store.mode) store.mode = cfg.modes.default || cfg.modes.options[0];
     const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode */ } };
     const S = store.settings;
+    delete S.speed; delete S.notes;
     const t = (k) => (T[S.lang] || T.en)[k];
     
     const haptic = (ms) => { if (S.haptics && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* ignore */ } };
@@ -528,14 +529,14 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
 
     let current = "splash", sel = firstOpen(), run = null, lastResult = null, paused = false, skipIntro = false, endT = [], revealing = false;
     const seenIntro = new Set();
-    const isCalm = () => !!S.calm || !!(global.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const isCalm = () => !!S.calm || (!S.motionChosen && !!global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
     function firstOpen() { let i = 0; while (i < levels.length - 1 && (store.stars[i] || 0) > 0) i++; return i; }
     const unlocked = (i) => i === 0 || (store.stars[i - 1] || 0) > 0;
     const totalStars = () => Object.values(store.stars).reduce((a, b) => a + b, 0);
 
     function applySettings() {
-      root.classList.toggle("calm", !!S.calm);
+      root.classList.toggle("calm", isCalm());
       root.setAttribute("dir", S.lang === "ar" ? "rtl" : "ltr");
       root.setAttribute("lang", S.lang);
     }
@@ -601,7 +602,7 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
     const pref=(key,label)=>'<div class="pref">'+label+'<button aria-label="'+label+'" data-pref="'+key+'"></button></div>';
     const slider=(k,label,min,max,step=1,unit='%')=>'<label class="slider"><span>'+label+'</span><input type="range" data-range="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+S[k]+'"><output data-unit="'+unit+'">'+S[k]+unit+'</output></label>';
     function toggles(){
-      ui.querySelectorAll('[data-pref]').forEach(b=>{b.textContent=S[b.dataset.pref]?'On':'Off';b.setAttribute('aria-pressed',S[b.dataset.pref])});soundIcon()
+      ui.querySelectorAll('[data-pref]').forEach(b=>{const on=b.dataset.pref==='calm'?isCalm():S[b.dataset.pref];b.textContent=on?'On':'Off';b.setAttribute('aria-pressed',on)});soundIcon()
     }
     function settings(el){
       const general=pref('sound','Sound')+slider('musicVolume','Music',0,100,5)+slider('fxVolume','Effects',0,100,5)+pref('haptics','Haptics')+pref('calm','Calm motion')+pref('timed','7-second timer');
@@ -627,7 +628,7 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
       if(['settings','levels','how'].includes(name)&&!['settings','levels','how'].includes(current))prevScreen=current;
       const el=layout(name),header=h=>'<h1>'+h+'</h1>';
       if(name==='menu'){
-        el.innerHTML='<h1>Which is<br>bigger?</h1><div class="feature">'+picture('ride',304)+'</div><div class="dock">'+dock()+'</div>';
+        el.innerHTML='<h1>Which is<br>bigger?</h1><div class="feature">'+homePoster()+'</div><div class="dock">'+dock()+'</div>';
         primary(Object.keys(store.stars).length===max?'Play again':'Play '+pad(sel+1),()=>{if(Object.keys(store.stars).length===max)sel=0;go()})
       }else if(name==='pause'||name==='nav'){
         const inGame=name==='pause';
@@ -652,7 +653,7 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!ui.contains(b)||b.disabled||b.hasAttribute('data-answer'))return;
       const a=b.dataset.a,k=b.dataset.pref;
-      if(k||a==='sound'){const key=k||'sound';S[key]=!S[key];sync();if(S.sound)unlockSound();toggles();haptic(8);return}
+      if(k||a==='sound'){const key=k||'sound';if(key==='calm'){S.calm=!isCalm();S.motionChosen=true}else S[key]=!S[key];sync();if(S.sound)unlockSound();toggles();haptic(8);return}
       if(b.hasAttribute('data-l')){const n=Number(b.dataset.l);if(!unlocked(n))return toast('Clear level '+pad(Math.min(n,firstOpen()+1))+' first.');selectTile(n);return}
       haptic(8);
       if(b.id==='mainAction'){if(pressAt&&pressAt!==primaryAction){pressAt=null;return}pressAt=null;return primaryAction&&primaryAction()}
@@ -687,9 +688,19 @@ h1{margin:0;font:900 42px/1.05 Arial,sans-serif;letter-spacing:-2.4px}
 
 }
 global.AynShell={create};})(window);
-const catalog={O:{"a":{"id":"a","name":"One ant","mm":2.3,"axis":1,"x":220,"y":122,"kind":"ant","detail":"Antennae excluded","measure":"Ground to head","unit":"2.3 mm"},"l":{"id":"l","name":"One ladybird","mm":3.2,"axis":1,"x":200,"y":135,"kind":"bug","detail":"Shell and antennae excluded","measure":"Ground to head","unit":"3.2 mm"},"m":{"id":"m","name":"Mouse","mm":100,"axis":0,"x":312,"y":218,"kind":"mouse","detail":"Body only","measure":"Body length","unit":"10 cm"},"c":{"id":"c","name":"Cat","mm":460,"axis":0,"x":225,"y":163,"kind":"cat","detail":"Body only","measure":"Body length","unit":"46 cm"},"e":{"id":"e","name":"Elephant","mm":3200,"axis":1,"x":282,"y":202,"kind":"elephant","detail":"To the shoulder","measure":"Shoulder height","unit":"3.2 m"},"g":{"id":"g","name":"Male giraffe","mm":5300,"axis":1,"x":175,"y":254,"kind":"giraffe","detail":"","measure":"Height","unit":"5.3 m"},"k":{"id":"k","name":"King penguin","mm":900,"axis":1,"x":147,"y":206,"kind":"penguin","detail":"","measure":"Height","unit":"90 cm"},"d":{"id":"d","name":"Dolphin","mm":2600,"axis":0,"x":330,"y":143,"kind":"dolphin","detail":"","measure":"Length","unit":"2.6 m"},"s":{"id":"s","name":"Great white shark","mm":4800,"axis":0,"x":340,"y":145,"kind":"shark","detail":"","measure":"Length","unit":"4.8 m"},"o":{"id":"o","name":"Orca","mm":7000,"axis":0,"x":340,"y":144,"kind":"orca","detail":"","measure":"Length","unit":"7 m"},"w":{"id":"w","name":"Blue whale","mm":27000,"axis":0,"x":344,"y":144,"kind":"whale","detail":"","measure":"Length","unit":"27 m"},"ca":{"id":"ca","name":"Canoe","mm":4500,"axis":0,"x":330,"y":102,"kind":"boat","detail":"","measure":"Length","unit":"4.5 m"},"sk":{"id":"sk","name":"Skateboard","mm":800,"axis":0,"x":306,"y":86,"kind":"skate","detail":"","measure":"Length","unit":"80 cm"},"cy":{"id":"cy","name":"Bicycle","mm":1750,"axis":0,"x":302,"y":181,"kind":"bike","detail":"","measure":"Length","unit":"1.75 m"},"car":{"id":"car","name":"City car","mm":3800,"axis":0,"x":320,"y":144,"kind":"car","detail":"","measure":"Length","unit":"3.8 m"},"b":{"id":"b","name":"Double-decker","mm":4400,"axis":1,"x":320,"y":157,"kind":"bus","detail":"","measure":"Height","unit":"4.4 m"},"tr":{"id":"tr","name":"Train carriage","mm":23000,"axis":0,"x":344,"y":112,"kind":"train","detail":"","measure":"Length","unit":"23 m"},"j":{"id":"j","name":"Airbus A380","mm":72700,"axis":0,"x":340,"y":137,"kind":"jet","detail":"","measure":"Length","unit":"72.7 m"},"pen":{"id":"pen","name":"Pencil","mm":180,"axis":0,"x":290,"y":46,"kind":"pencil","detail":"","measure":"Length","unit":"18 cm"},"v":{"id":"v","name":"Statue of Liberty","mm":93000,"axis":1,"x":142,"y":315,"kind":"statue","detail":"With pedestal","measure":"With pedestal","unit":"93 m"},"r":{"id":"r","name":"Saturn V","mm":111000,"axis":1,"x":82,"y":300,"kind":"rocket","detail":"","measure":"Height","unit":"111 m"},"y":{"id":"y","name":"London Eye","mm":135000,"axis":1,"x":261,"y":283,"kind":"wheel","detail":"","measure":"Height","unit":"135 m"},"t":{"id":"t","name":"Eiffel Tower","mm":330000,"axis":1,"x":198,"y":440,"kind":"tower","detail":"","measure":"Height","unit":"330 m"},"h":{"id":"h","name":"Burj Khalifa","mm":828000,"axis":1,"x":120,"y":360,"kind":"burj","detail":"","measure":"Height","unit":"828 m"},"i":{"id":"i","name":"Ping-pong table","mm":2740,"axis":0,"x":300,"y":166,"kind":"table","detail":"","measure":"Length","unit":"2.74 m"},"q":{"id":"q","name":"Tennis court","mm":23770,"axis":0,"x":300,"y":150,"kind":"tennis","detail":"","measure":"Length","unit":"23.77 m"},"u":{"id":"u","name":"Basketball court","mm":28000,"axis":0,"x":300,"y":162,"kind":"court","detail":"","measure":"Length","unit":"28 m"},"p":{"id":"p","name":"Olympic pool","mm":50000,"axis":0,"x":326,"y":193,"kind":"pool","detail":"","measure":"Length","unit":"50 m"},"ho":{"id":"ho","name":"Basketball hoop","mm":3050,"axis":1,"x":167,"y":255,"kind":"hoop","detail":"To the rim","measure":"Rim height","unit":"3.05 m"},"x":{"id":"x","name":"Football goal","mm":2440,"axis":1,"x":300,"y":110,"kind":"goal","detail":"To the crossbar","measure":"Crossbar height","unit":"2.44 m"},"pb":{"id":"pb","name":"Ping-pong ball","mm":40,"axis":0,"x":200,"y":200,"kind":"ping","detail":"","measure":"Diameter","unit":"4 cm"},"tb":{"id":"tb","name":"Tennis ball","mm":67,"axis":0,"x":200,"y":200,"kind":"lime","detail":"","measure":"Diameter","unit":"6.7 cm"},"f":{"id":"f","name":"Football","mm":220,"axis":0,"x":202,"y":202,"kind":"ball","detail":"","measure":"Diameter","unit":"22 cm"},"bb":{"id":"bb","name":"Basketball","mm":240,"axis":0,"x":200,"y":200,"kind":"basket","detail":"","measure":"Diameter","unit":"24 cm"},"bl":{"id":"bl","name":"Bowling pin","mm":381,"axis":1,"x":107,"y":251,"kind":"pin","detail":"","measure":"Height","unit":"38.1 cm"},"br":{"id":"br","name":"Surfboard","mm":2000,"axis":0,"x":332,"y":96,"kind":"surf","detail":"","measure":"Length","unit":"2 m"},"ri":{"id":"ri","name":"One rice grain","mm":7,"axis":0,"x":320,"y":242,"kind":"rice","detail":"","measure":"Length","unit":"7 mm"},"do":{"id":"do","name":"Doughnut","mm":90,"axis":0,"x":200,"y":200,"kind":"donut","detail":"","measure":"Diameter","unit":"9 cm"},"ch":{"id":"ch","name":"Chocolate bar","mm":140,"axis":0,"x":250,"y":132,"kind":"choc","detail":"","measure":"Length","unit":"14 cm"},"ice":{"id":"ice","name":"Ice cream cone","mm":160,"axis":1,"x":122,"y":230,"kind":"cone","detail":"","measure":"Height","unit":"16 cm"},"ba":{"id":"ba","name":"Banana","mm":190,"axis":0,"x":251,"y":147,"kind":"banana","detail":"","measure":"Length","unit":"19 cm"},"pi":{"id":"pi","name":"Pizza","mm":300,"axis":0,"x":200,"y":200,"kind":"pizza","detail":"","measure":"Diameter","unit":"30 cm"},"key":{"id":"key","name":"House key","mm":60,"axis":0,"x":270,"y":115,"kind":"key","detail":"","measure":"Length","unit":"6 cm"},"cu":{"id":"cu","name":"Coffee mug","mm":100,"axis":1,"x":234,"y":185,"kind":"cup","detail":"","measure":"Height","unit":"10 cm"},"bo":{"id":"bo","name":"Water bottle","mm":250,"axis":1,"x":107,"y":240,"kind":"bottle","detail":"","measure":"Height","unit":"25 cm"},"fr":{"id":"fr","name":"Fridge","mm":1800,"axis":1,"x":137,"y":260,"kind":"fridge","detail":"","measure":"Height","unit":"1.8 m"},"dr":{"id":"dr","name":"Door","mm":2100,"axis":1,"x":125,"y":260,"kind":"door","detail":"","measure":"Height","unit":"2.1 m"},"sp":{"id":"sp","name":"Spaghetti strand","mm":250,"axis":0,"x":300,"y":44,"kind":"pasta","detail":"","measure":"Length","unit":"25 cm"},"cr":{"id":"cr","name":"Bank card","mm":85.6,"axis":0,"x":255,"y":161,"kind":"card","detail":"","measure":"Long edge","unit":"8.56 cm"},"cd":{"id":"cd","name":"Music CD","mm":120,"axis":0,"x":200,"y":200,"kind":"cd","detail":"","measure":"Diameter","unit":"12 cm"},"pc":{"id":"pc","name":"Postcard","mm":150,"axis":0,"x":255,"y":170,"kind":"post","detail":"","measure":"Long edge","unit":"15 cm"},"le":{"id":"le","name":"US Letter","mm":279.4,"axis":0,"x":255,"y":197,"kind":"letter","detail":"","measure":"Long edge","unit":"27.94 cm"},"pa":{"id":"pa","name":"A4 paper","mm":297,"axis":0,"x":255,"y":181,"kind":"page","detail":"","measure":"Long edge","unit":"29.7 cm"},"vi":{"id":"vi","name":"12-inch record","mm":304.8,"axis":0,"x":200,"y":200,"kind":"vinyl","detail":"","measure":"Diameter","unit":"30.48 cm"},"z":{"id":"z","name":"ISS","mm":109000,"axis":0,"x":340,"y":170,"kind":"iss","detail":"Full ISS span","measure":"Full span","unit":"109 m"},"pl":{"id":"pl","name":"Pluto","mm":2377000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"2,377 km"},"mo":{"id":"mo","name":"Moon","mm":3475000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"3,475 km"},"me":{"id":"me","name":"Mercury","mm":4880000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"4,880 km"},"ma":{"id":"ma","name":"Mars","mm":6792000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"6,792 km"},"su":{"id":"su","name":"Sun","mm":1400000000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"1,400,000 km"},"ve":{"id":"ve","name":"Venus","mm":12104000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"12,104 km"},"ea":{"id":"ea","name":"Earth","mm":12756000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"12,756 km"},"ne":{"id":"ne","name":"Neptune","mm":49528000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"49,528 km"},"ur":{"id":"ur","name":"Uranus","mm":51118000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"51,118 km"},"sa":{"id":"sa","name":"Saturn","mm":120536000000,"axis":0,"x":324,"y":200,"kind":"space","detail":"Diameter","measure":"Without rings","unit":"120,536 km"},"ju":{"id":"ju","name":"Jupiter","mm":142984000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"142,984 km"}}},images={"a":{"src":"img/a.png?458e9d1","w":687,"h":282},"l":{"src":"img/l.svg?d03a01b","w":264,"h":162},"m":{"src":"img/m.svg?711675e","w":696,"h":361},"c":{"src":"img/c.svg?1b526f1","w":688,"h":394},"e":{"src":"img/e.svg?b659d2a","w":550,"h":394},"g":{"src":"img/g.svg?92d37da","w":378,"h":574},"k":{"src":"img/k.svg?a3ac216","w":348,"h":505},"d":{"src":"img/d.svg?affe2cd","w":550,"h":229},"s":{"src":"img/s.svg?0ca9147","w":550,"h":226},"o":{"src":"img/o.svg?b013b2b","w":550,"h":224},"w":{"src":"img/w.svg?e84725e","w":550,"h":208},"ca":{"src":"img/ca.svg?03ea125","w":550,"h":134},"sk":{"src":"img/sk.svg?bd68275","w":556,"h":129},"cy":{"src":"img/cy.svg?a67a600","w":550,"h":311},"car":{"src":"img/car.svg?79eb26e","w":550,"h":250},"b":{"src":"img/b.svg?97d7e36","w":691,"h":332},"tr":{"src":"img/tr.svg?5bf564c","w":550,"h":181},"j":{"src":"img/j.svg?b31ca3e","w":550,"h":214},"v":{"src":"img/v.svg?10dda6f","w":211,"h":550},"y":{"src":"img/y.svg?7b11ad6","w":492,"h":550},"t":{"src":"img/t.svg?02cbd6d","w":248,"h":550},"h":{"src":"img/h.svg?c5c63d3","w":177,"h":550},"r":{"src":"img/r.svg?4c43d98","w":150,"h":550},"z":{"src":"img/z.svg?91f1ea6","w":550,"h":256},"i":{"src":"img/i.svg?b90de13","w":550,"h":306},"q":{"src":"img/q.svg?91415b6","w":550,"h":276},"u":{"src":"img/u.svg?01da111","w":550,"h":298},"ho":{"src":"img/ho.svg?7d8ad47","w":351,"h":676},"x":{"src":"img/x.svg?65b2257","w":550,"h":202},"pb":{"src":"img/pb.svg?032758d","w":550,"h":550},"tb":{"src":"img/tb.svg?d242e5c","w":550,"h":550},"f":{"w":550,"h":550},"bb":{"src":"img/bb.svg?2836714","w":550,"h":554},"bl":{"src":"img/bl.svg?1f83a94","w":235,"h":542},"br":{"src":"img/br.svg?4fc1f8d","w":550,"h":142},"ri":{"src":"img/ri.png?961340e","w":550,"h":129},"do":{"src":"img/do.svg?ece08a5","w":550,"h":550},"ch":{"src":"img/ch.svg?f761047","w":550,"h":292},"ice":{"src":"img/ice.svg?5735bc3","w":292,"h":550},"ba":{"src":"img/ba.svg?8dc4ffb","w":545,"h":290},"pi":{"src":"img/pi.svg?82fa73f","w":550,"h":550},"key":{"src":"img/key.svg?bd06580","w":550,"h":236},"cu":{"src":"img/cu.svg?15ce79e","w":546,"h":436},"bo":{"src":"img/bo.svg?2b37e69","w":242,"h":550},"fr":{"src":"img/fr.svg?86c6a77","w":320,"h":492},"dr":{"src":"img/dr.svg?d1dce37","w":266,"h":556},"sp":{"src":"img/sp.svg?07b7d03","w":550,"h":16},"cr":{"src":"img/cr.svg?8540168","w":551,"h":348},"cd":{"src":"img/cd.svg?8b4cf09","w":550,"h":550},"pc":{"src":"img/pc.svg?5f7c4cc","w":550,"h":368},"le":{"src":"img/le.svg?6534fe6","w":550,"h":426},"pa":{"src":"img/pa.svg?f2e8669","w":550,"h":392},"vi":{"src":"img/vi.svg?62efa9d","w":550,"h":550},"pen":{"src":"img/pen.svg?881d8fb","w":550,"h":60},"pl":{"src":"img/pl.svg?dbb63bd","w":550,"h":550},"mo":{"src":"img/mo.svg?ee854db","w":550,"h":550},"me":{"src":"img/me.svg?1d4885e","w":550,"h":550},"ma":{"src":"img/ma.svg?e018ed6","w":550,"h":550},"su":{"src":"img/su.svg?f670d67","w":550,"h":550},"ve":{"src":"img/ve.svg?87dd0ec","w":550,"h":550},"ea":{"src":"img/ea.svg?2bd4efe","w":550,"h":550},"ne":{"src":"img/ne.svg?6532b5e","w":550,"h":550},"ur":{"src":"img/ur.svg?46e58a3","w":550,"h":550},"sa":{"src":"img/sa.svg?116ab9c","w":785,"h":550},"ju":{"src":"img/ju.svg?14e4b7f","w":550,"h":550},"ride":{"src":"img/ride.webp?c22fdd5","w":648,"h":852},"late":{"src":"img/late.webp?6d921f4","w":500,"h":417},"room":{"src":"img/room.webp?ac1292d","w":598,"h":896},"p":{"w":500,"h":1000}},metrics={"a":{"from":0.13829787234042554,"span":0.8617021276595744},"m":{"from":0.3055555555555556,"span":0.6944444444444444},"c":{"from":0.2361111111111111,"span":0.7638888888888888},"e":{"from":0.11153846153846154,"span":0.8884615384615384},"ho":{"from":0.1863905325443787,"span":0.8136094674556213},"x":{"from":0.046511627906976744,"span":0.9534883720930233},"l":{"from":0.3148148148148148,"span":0.6851851851851852}};
+const catalog={O:{"a":{"id":"a","name":"One ant","mm":2.3,"axis":1,"x":220,"y":122,"kind":"ant","detail":"Antennae excluded","measure":"Ground to head","unit":"2.3 mm"},"l":{"id":"l","name":"One ladybird","mm":3.2,"axis":1,"x":200,"y":135,"kind":"bug","detail":"Shell and antennae excluded","measure":"Ground to head","unit":"3.2 mm"},"m":{"id":"m","name":"Mouse","mm":100,"axis":0,"x":312,"y":218,"kind":"mouse","detail":"Body only","measure":"Body length","unit":"10 cm"},"c":{"id":"c","name":"Cat","mm":460,"axis":0,"x":225,"y":163,"kind":"cat","detail":"Body only","measure":"Body length","unit":"46 cm"},"e":{"id":"e","name":"Elephant","mm":3200,"axis":1,"x":282,"y":202,"kind":"elephant","detail":"To the shoulder","measure":"Shoulder height","unit":"3.2 m"},"g":{"id":"g","name":"Male giraffe","mm":5300,"axis":1,"x":175,"y":254,"kind":"giraffe","detail":"","measure":"Height","unit":"5.3 m"},"k":{"id":"k","name":"King penguin","mm":900,"axis":1,"x":147,"y":206,"kind":"penguin","detail":"","measure":"Height","unit":"90 cm"},"d":{"id":"d","name":"Dolphin","mm":2600,"axis":0,"x":330,"y":143,"kind":"dolphin","detail":"","measure":"Length","unit":"2.6 m"},"s":{"id":"s","name":"Great white shark","mm":4800,"axis":0,"x":340,"y":145,"kind":"shark","detail":"","measure":"Length","unit":"4.8 m"},"o":{"id":"o","name":"Orca","mm":7000,"axis":0,"x":340,"y":144,"kind":"orca","detail":"","measure":"Length","unit":"7 m"},"w":{"id":"w","name":"Blue whale","mm":27000,"axis":0,"x":344,"y":144,"kind":"whale","detail":"","measure":"Length","unit":"27 m"},"ca":{"id":"ca","name":"Canoe","mm":4500,"axis":0,"x":330,"y":102,"kind":"boat","detail":"","measure":"Length","unit":"4.5 m"},"sk":{"id":"sk","name":"Skateboard","mm":800,"axis":0,"x":306,"y":86,"kind":"skate","detail":"","measure":"Length","unit":"80 cm"},"cy":{"id":"cy","name":"Bicycle","mm":1750,"axis":0,"x":302,"y":181,"kind":"bike","detail":"","measure":"Length","unit":"1.75 m"},"car":{"id":"car","name":"City car","mm":3800,"axis":0,"x":320,"y":144,"kind":"car","detail":"","measure":"Length","unit":"3.8 m"},"b":{"id":"b","name":"Double-decker","mm":4400,"axis":1,"x":320,"y":157,"kind":"bus","detail":"","measure":"Height","unit":"4.4 m"},"tr":{"id":"tr","name":"Train carriage","mm":23000,"axis":0,"x":344,"y":112,"kind":"train","detail":"","measure":"Length","unit":"23 m"},"j":{"id":"j","name":"Airbus A380","mm":72700,"axis":0,"x":340,"y":137,"kind":"jet","detail":"","measure":"Length","unit":"72.7 m"},"pen":{"id":"pen","name":"Pencil","mm":180,"axis":0,"x":290,"y":46,"kind":"pencil","detail":"","measure":"Length","unit":"18 cm"},"v":{"id":"v","name":"Statue of Liberty","mm":93000,"axis":1,"x":142,"y":315,"kind":"statue","detail":"With pedestal","measure":"With pedestal","unit":"93 m"},"r":{"id":"r","name":"Saturn V","mm":111000,"axis":1,"x":82,"y":300,"kind":"rocket","detail":"","measure":"Height","unit":"111 m"},"y":{"id":"y","name":"London Eye","mm":135000,"axis":1,"x":261,"y":283,"kind":"wheel","detail":"","measure":"Height","unit":"135 m"},"t":{"id":"t","name":"Eiffel Tower","mm":330000,"axis":1,"x":198,"y":440,"kind":"tower","detail":"","measure":"Height","unit":"330 m"},"h":{"id":"h","name":"Burj Khalifa","mm":828000,"axis":1,"x":120,"y":360,"kind":"burj","detail":"","measure":"Height","unit":"828 m"},"i":{"id":"i","name":"Ping-pong table","mm":2740,"axis":0,"x":300,"y":166,"kind":"table","detail":"","measure":"Length","unit":"2.74 m"},"q":{"id":"q","name":"Tennis court","mm":23770,"axis":0,"x":300,"y":150,"kind":"tennis","detail":"","measure":"Length","unit":"23.77 m"},"u":{"id":"u","name":"Basketball court","mm":28000,"axis":0,"x":300,"y":162,"kind":"court","detail":"","measure":"Length","unit":"28 m"},"p":{"id":"p","name":"Olympic pool","mm":50000,"axis":0,"x":326,"y":193,"kind":"pool","detail":"","measure":"Length","unit":"50 m"},"ho":{"id":"ho","name":"Basketball hoop","mm":3050,"axis":1,"x":167,"y":255,"kind":"hoop","detail":"To the rim","measure":"Rim height","unit":"3.05 m"},"x":{"id":"x","name":"Football goal","mm":2440,"axis":1,"x":300,"y":110,"kind":"goal","detail":"To the crossbar","measure":"Crossbar height","unit":"2.44 m"},"pb":{"id":"pb","name":"Ping-pong ball","mm":40,"axis":0,"x":200,"y":200,"kind":"ping","detail":"","measure":"Diameter","unit":"4 cm"},"tb":{"id":"tb","name":"Tennis ball","mm":67,"axis":0,"x":200,"y":200,"kind":"lime","detail":"","measure":"Diameter","unit":"6.7 cm"},"f":{"id":"f","name":"Football","mm":220,"axis":0,"x":202,"y":202,"kind":"ball","detail":"","measure":"Diameter","unit":"22 cm"},"bb":{"id":"bb","name":"Basketball","mm":240,"axis":0,"x":200,"y":200,"kind":"basket","detail":"","measure":"Diameter","unit":"24 cm"},"bl":{"id":"bl","name":"Bowling pin","mm":381,"axis":1,"x":107,"y":251,"kind":"pin","detail":"","measure":"Height","unit":"38.1 cm"},"br":{"id":"br","name":"Surfboard","mm":2000,"axis":0,"x":332,"y":96,"kind":"surf","detail":"","measure":"Length","unit":"2 m"},"ri":{"id":"ri","name":"One rice grain","mm":7,"axis":0,"x":320,"y":242,"kind":"rice","detail":"","measure":"Length","unit":"7 mm"},"do":{"id":"do","name":"Doughnut","mm":90,"axis":0,"x":200,"y":200,"kind":"donut","detail":"","measure":"Diameter","unit":"9 cm"},"ch":{"id":"ch","name":"Chocolate bar","mm":140,"axis":0,"x":250,"y":132,"kind":"choc","detail":"","measure":"Length","unit":"14 cm"},"ice":{"id":"ice","name":"Ice cream cone","mm":160,"axis":1,"x":122,"y":230,"kind":"cone","detail":"","measure":"Height","unit":"16 cm"},"ba":{"id":"ba","name":"Banana","mm":190,"axis":0,"x":251,"y":147,"kind":"banana","detail":"","measure":"Length","unit":"19 cm"},"pi":{"id":"pi","name":"Pizza","mm":300,"axis":0,"x":200,"y":200,"kind":"pizza","detail":"","measure":"Diameter","unit":"30 cm"},"key":{"id":"key","name":"House key","mm":60,"axis":0,"x":270,"y":115,"kind":"key","detail":"","measure":"Length","unit":"6 cm"},"cu":{"id":"cu","name":"Coffee mug","mm":100,"axis":1,"x":234,"y":185,"kind":"cup","detail":"","measure":"Height","unit":"10 cm"},"bo":{"id":"bo","name":"Water bottle","mm":250,"axis":1,"x":107,"y":240,"kind":"bottle","detail":"","measure":"Height","unit":"25 cm"},"fr":{"id":"fr","name":"Fridge","mm":1800,"axis":1,"x":137,"y":260,"kind":"fridge","detail":"","measure":"Height","unit":"1.8 m"},"dr":{"id":"dr","name":"Door","mm":2100,"axis":1,"x":125,"y":260,"kind":"door","detail":"","measure":"Height","unit":"2.1 m"},"sp":{"id":"sp","name":"Spaghetti strand","mm":250,"axis":0,"x":300,"y":44,"kind":"pasta","detail":"","measure":"Length","unit":"25 cm"},"cr":{"id":"cr","name":"Bank card","mm":85.6,"axis":0,"x":255,"y":161,"kind":"card","detail":"","measure":"Long edge","unit":"8.56 cm"},"cd":{"id":"cd","name":"Music CD","mm":120,"axis":0,"x":200,"y":200,"kind":"cd","detail":"","measure":"Diameter","unit":"12 cm"},"pc":{"id":"pc","name":"Postcard","mm":150,"axis":0,"x":255,"y":170,"kind":"post","detail":"","measure":"Long edge","unit":"15 cm"},"le":{"id":"le","name":"US Letter","mm":279.4,"axis":0,"x":255,"y":197,"kind":"letter","detail":"","measure":"Long edge","unit":"27.94 cm"},"pa":{"id":"pa","name":"A4 paper","mm":297,"axis":0,"x":255,"y":181,"kind":"page","detail":"","measure":"Long edge","unit":"29.7 cm"},"vi":{"id":"vi","name":"12-inch record","mm":304.8,"axis":0,"x":200,"y":200,"kind":"vinyl","detail":"","measure":"Diameter","unit":"30.48 cm"},"z":{"id":"z","name":"ISS","mm":109000,"axis":0,"x":340,"y":170,"kind":"iss","detail":"Full ISS span","measure":"Full span","unit":"109 m"},"pl":{"id":"pl","name":"Pluto","mm":2377000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"2,377 km"},"mo":{"id":"mo","name":"Moon","mm":3475000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"3,475 km"},"me":{"id":"me","name":"Mercury","mm":4880000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"4,880 km"},"ma":{"id":"ma","name":"Mars","mm":6792000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"6,792 km"},"su":{"id":"su","name":"Sun","mm":1400000000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"1,400,000 km"},"ve":{"id":"ve","name":"Venus","mm":12104000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"12,104 km"},"ea":{"id":"ea","name":"Earth","mm":12756000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"12,756 km"},"ne":{"id":"ne","name":"Neptune","mm":49528000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"49,528 km"},"ur":{"id":"ur","name":"Uranus","mm":51118000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"51,118 km"},"sa":{"id":"sa","name":"Saturn","mm":120536000000,"axis":0,"x":324,"y":200,"kind":"space","detail":"Diameter","measure":"Without rings","unit":"120,536 km"},"ju":{"id":"ju","name":"Jupiter","mm":142984000000,"axis":0,"x":200,"y":200,"kind":"space","detail":"Diameter","measure":"Diameter","unit":"142,984 km"}}},images={"a":{"src":"img/a.png?458e9d1","w":687,"h":282},"l":{"src":"img/l.svg?d03a01b","w":264,"h":162},"m":{"src":"img/m.svg?711675e","w":696,"h":361},"c":{"src":"img/c.svg?1b526f1","w":688,"h":394},"e":{"src":"img/e.svg?b659d2a","w":550,"h":394},"g":{"src":"img/g.svg?92d37da","w":378,"h":574},"k":{"src":"img/k.svg?a3ac216","w":348,"h":505},"d":{"src":"img/d.svg?affe2cd","w":550,"h":229},"s":{"src":"img/s.svg?0ca9147","w":550,"h":226},"o":{"src":"img/o.svg?b013b2b","w":550,"h":224},"w":{"src":"img/w.svg?e84725e","w":550,"h":208},"ca":{"src":"img/ca.svg?03ea125","w":550,"h":134},"sk":{"src":"img/sk.svg?bd68275","w":556,"h":129},"cy":{"src":"img/cy.svg?a67a600","w":550,"h":311},"car":{"src":"img/car.svg?79eb26e","w":550,"h":250},"b":{"src":"img/b.svg?97d7e36","w":691,"h":332},"tr":{"src":"img/tr.svg?5bf564c","w":550,"h":181},"j":{"src":"img/j.svg?b31ca3e","w":550,"h":214},"v":{"src":"img/v.svg?10dda6f","w":211,"h":550},"y":{"src":"img/y.svg?7b11ad6","w":492,"h":550},"t":{"src":"img/t.svg?02cbd6d","w":248,"h":550},"h":{"src":"img/h.svg?c5c63d3","w":177,"h":550},"r":{"src":"img/r.svg?4c43d98","w":150,"h":550},"z":{"src":"img/z.svg?91f1ea6","w":550,"h":256},"i":{"src":"img/i.svg?b90de13","w":550,"h":306},"q":{"src":"img/q.svg?91415b6","w":550,"h":276},"u":{"src":"img/u.svg?01da111","w":550,"h":298},"ho":{"src":"img/ho.svg?7d8ad47","w":351,"h":676},"x":{"src":"img/x.svg?65b2257","w":550,"h":202},"pb":{"src":"img/pb.svg?032758d","w":550,"h":550},"tb":{"src":"img/tb.svg?d242e5c","w":550,"h":550},"f":{"w":550,"h":550},"bb":{"src":"img/bb.svg?2836714","w":550,"h":554},"bl":{"src":"img/bl.svg?1f83a94","w":235,"h":542},"br":{"src":"img/br.svg?4fc1f8d","w":550,"h":142},"ri":{"src":"img/ri.png?961340e","w":550,"h":129},"do":{"src":"img/do.svg?ece08a5","w":550,"h":550},"ch":{"src":"img/ch.svg?f761047","w":550,"h":292},"ice":{"src":"img/ice.svg?5735bc3","w":292,"h":550},"ba":{"src":"img/ba.svg?8dc4ffb","w":545,"h":290},"pi":{"src":"img/pi.svg?82fa73f","w":550,"h":550},"key":{"src":"img/key.svg?bd06580","w":550,"h":236},"cu":{"src":"img/cu.svg?15ce79e","w":546,"h":436},"bo":{"src":"img/bo.svg?2b37e69","w":242,"h":550},"fr":{"src":"img/fr.svg?86c6a77","w":320,"h":492},"dr":{"src":"img/dr.svg?d1dce37","w":266,"h":556},"sp":{"src":"img/sp.svg?07b7d03","w":550,"h":16},"cr":{"src":"img/cr.svg?8540168","w":551,"h":348},"cd":{"src":"img/cd.svg?8b4cf09","w":550,"h":550},"pc":{"src":"img/pc.svg?5f7c4cc","w":550,"h":368},"le":{"src":"img/le.svg?6534fe6","w":550,"h":426},"pa":{"src":"img/pa.svg?f2e8669","w":550,"h":392},"vi":{"src":"img/vi.svg?62efa9d","w":550,"h":550},"pen":{"src":"img/pen.svg?881d8fb","w":550,"h":60},"pl":{"src":"img/pl.svg?dbb63bd","w":550,"h":550},"mo":{"src":"img/mo.svg?ee854db","w":550,"h":550},"me":{"src":"img/me.svg?1d4885e","w":550,"h":550},"ma":{"src":"img/ma.svg?e018ed6","w":550,"h":550},"su":{"src":"img/su.svg?f670d67","w":550,"h":550},"ve":{"src":"img/ve.svg?87dd0ec","w":550,"h":550},"ea":{"src":"img/ea.svg?2bd4efe","w":550,"h":550},"ne":{"src":"img/ne.svg?6532b5e","w":550,"h":550},"ur":{"src":"img/ur.svg?46e58a3","w":550,"h":550},"sa":{"src":"img/sa.svg?116ab9c","w":785,"h":550},"ju":{"src":"img/ju.svg?14e4b7f","w":550,"h":550},"late":{"src":"img/late.webp?6d921f4","w":500,"h":417},"room":{"src":"img/room.webp?ac1292d","w":598,"h":896},"p":{"w":500,"h":1000}},metrics={"a":{"from":0.13829787234042554,"span":0.8617021276595744},"m":{"from":0.3055555555555556,"span":0.6944444444444444},"c":{"from":0.2361111111111111,"span":0.7638888888888888},"e":{"from":0.11153846153846154,"span":0.8884615384615384},"ho":{"from":0.1863905325443787,"span":0.8136094674556213},"x":{"from":0.046511627906976744,"span":0.9534883720930233},"l":{"from":0.3148148148148148,"span":0.6851851851851852}};
 const padN=n=>String(n).padStart(2,"0"),spec=k=>catalog.O[k],mm=k=>spec(k).mm,labels=k=>spec(k).name,ratio=k=>images[k].w/images[k].h;
 const gapRatio=([a,b])=>Math.max(mm(a)/mm(b),mm(b)/mm(a)),pairId=p=>p.slice().sort().join(",");
+// The cover uses exactly the same two vector illustrations as the rounds.
+function homePoster(){
+ return '<svg class="homePoster" viewBox="0 0 360 357" role="img" aria-label="A giraffe poking its head through the roof of a red double-decker bus">'+
+  '<defs><clipPath id="hatch"><path d="M0 0H360V195H186Q150 205 103 195H0Z"/></clipPath></defs>'+
+  '<ellipse cx="180" cy="345" rx="157" ry="6" fill="#11283e" opacity=".095"/>'+
+  '<image href="'+images.b.src+'" x="8" y="181" width="344" height="163.94"/>'+
+  '<ellipse cx="144" cy="194" rx="48" ry="6.3" fill="#15283b" stroke="#fcf7ec" stroke-width="3"/>'+
+  '<image href="'+images.g.src+'" x="24" y="5" width="255.2" height="459.78" clip-path="url(#hatch)"/>'+
+  '</svg>'
+}
 function picture(k,h){return '<img class="obj '+k+'" alt="" draggable="false" width="'+images[k].w+'" height="'+images[k].h+'" style="--aspect:'+ratio(k)+';width:'+h*ratio(k)+'px;height:'+h+'px" src="'+images[k].src+'">'}
 ;
 const easeS=x=>{x=Math.max(0,Math.min(1,x));return x**3*(10+x*(-15+6*x))};
@@ -995,7 +1006,7 @@ const sprites=Object.create(null), queued=new Map(), recentImages=[];
 let soundBank=new Proxy({tracks:['Science mix','Science','Slow Orbit','Moon Pool','Orchestra']},{get:(obj,k)=>obj[k]||(()=>{})});
 function loadAudio(){
  return new Promise(resolve=>{
-  const el=document.createElement('script');el.src='audio.js?v=aea2cddb';el.async=true;el.onload=()=>{try{soundBank=score}catch{}resolve()};el.onerror=()=>resolve();
+  const el=document.createElement('script');el.src='audio.js?v=4c02ceeb';el.async=true;el.onload=()=>{try{soundBank=score}catch{}resolve()};el.onerror=()=>resolve();
   document.head.appendChild(el);
   setTimeout(resolve,4200)
  })
@@ -1032,7 +1043,7 @@ function ahead(i,retry){
  if('requestIdleCallback'in window)window.requestIdleCallback(start,{timeout:900});else setTimeout(start,350);
 }
 function preload(pair,onUpdate){
- const jobs=[warm('ride'),...pair.map(k=>warm(k)),loadAudio(),document.fonts.load('900 22px "Barlow Condensed"').catch(()=>{})];
+ const jobs=[warm('g'),warm('b'),...pair.map(k=>warm(k)),loadAudio(),document.fonts.load('900 22px "Barlow Condensed"').catch(()=>{})];
  let n=0;
  return Promise.all(jobs.map(p=>p.then(()=>onUpdate(++n/jobs.length))))
 }
@@ -1068,9 +1079,13 @@ function geometry(k,img,sideways){
  // Clockwise rotation maps the image's left edge to its top edge.
  return {img,k,rotate,sideways,extra,tail,span,aspect:(sideways||rotate?1/a:a)/span};
 }
+// One clock for the zoom, stacks and numbers. A small difference still gets a full reveal.
+const REVEAL_MS=3000;
+function revealEase(t){t=lohi(t);return t*t*(3-2*t)}
+function closeView(pair){return gapRatio(pair)<1.35}
 function paint(c,H,pair,units,t,age,selected,bounce){
  let divider=180;
- const P=easeS(t),R=gapRatio(pair),scale=R**P,side=units[0].sideways;
+ const P=revealEase(t),R=gapRatio(pair),scale=R**P,side=units[0].sideways,close=closeView(pair);
  const winner=+(mm(pair[1])>mm(pair[0])),small=1-winner;
  const step=(a,b)=>easeS((t-a)/(b-a)),mix=blendS;
  const sizes=units.map((u,i)=>i===small?1/scale:1);
@@ -1126,7 +1141,8 @@ function paint(c,H,pair,units,t,age,selected,bounce){
  }
  // Draw precisely the top fraction, even for near-ties and non-half remainders.
  function pile(j,x,b,h){
-  const u=units[j],count=j===small?scale:1;
+  // For close calls the red ruler measures the gap. Keep both objects whole.
+  const u=units[j],count=j===small&&!close?scale:1;
   const n=Math.floor(count+1e-8),part=Math.max(0,count-n);
   const off=bounceBy(j);
   if(!side&&h<.75&&n>150){
@@ -1168,7 +1184,13 @@ function paint(c,H,pair,units,t,age,selected,bounce){
   const ext=Math.max(...units.map(u=>u.extra)),under=Math.max(...units.map(u=>u.tail));
   const startH=Math.min(H*.55,192/Math.max(...units.map(u=>u.aspect)),275/(units[0].aspect+units[1].aspect),(H-118)/(1+ext+under));
   const miniature=R>=12;
-  const endH=Math.min((H-91)/(1+ext+under),
+  // Reserve enough of each silhouette for its ground contact and measuring point.
+  const closeWidths=units.map((u,j)=>u.aspect*(j===small?1/R:1));
+  const keep=close?units.map((u,j)=>closeWidths[j]*({
+   b:.27, x:.16, g:j===0?.62:.99, e:j===0?.55:.99, ho:.99, ba:.98, y:.60, sa:.5,
+   fr:.62, dr:.64, cu:.63, bo:.66
+  }[u.k]??.5)):null;
+  const endH=close?Math.min((H-76)/(1+ext+under),320/(keep[0]+keep[1]),202/Math.max(...keep)):Math.min((H-91)/(1+ext+under),
        (miniature?164:277)/(units[winner].aspect+units[small].aspect/R),H*.80);
   const h=mix(startH,endH,P);
   const widths=units.map((u,j)=>u.aspect*h*sizes[j]);
@@ -1177,6 +1199,16 @@ function paint(c,H,pair,units,t,age,selected,bounce){
   let axis=180+(left-right)*.5;
   const pull=step(.39,.95)*(miniature?1:0);
   const xs=[axis-(gap+left)/2,axis+(gap+right)/2];
+  // Close comparisons keep a shared baseline and crop only the outside edges.
+  if(close){
+   const a=startH*units[0].aspect,b=startH*units[1].aspect;
+   const initial=180+(a-b)*.5,g0=Math.max(29,(308-a-b)*.55);
+   const span=closeWidths.map(w=>w*endH);
+   const dock=lohi(180+lohi((span[1]-span[0])*.21,-18,18),20+keep[0]*endH,340-keep[1]*endH);
+   axis=mix(initial,dock,P);
+   xs[0]=mix(initial-g0/2,Math.min(90+span[0]/2,dock-16),P)-left/2;
+   xs[1]=mix(initial+g0/2,Math.max(270-span[1]/2,dock+16),P)+right/2
+  }
   // Leave room for tick labels and a separate drawing of a single tiny unit.
   if(pull){
    const mirror=x=>winner===0?x:360-x;
@@ -1185,19 +1217,22 @@ function paint(c,H,pair,units,t,age,selected,bounce){
    xs[winner]=mix(xs[winner],mirror(107),pull);
   }
   divider=axis;
-  const floor=mix(H-Math.max(24,H*.075)-under*h,(H+49+h*(1+ext-under))/2,P);
+  const floor=close?mix(H-Math.max(24,H*.075)-under*startH,(H+44+endH*(1+ext-under))/2,P):
+    mix(H-Math.max(24,H*.075)-under*h,(H+49+h*(1+ext-under))/2,P);
   const top=floor-h;
   const endgap=1-1/scale;
   const labelTop=top-Math.max(...units.map((u,j)=>u.extra*sizes[j]*h))-41;
   const labelCenters=[lohi(xs[0],76,112),lohi(xs[1],248,284)];
-  line(24,floor,336,floor,ink,1.6);
-  line(xs[0]+left*.32,top,xs[1]-right*.32,top,'#536061',1,[3,4]);
+  const crop=close?P:0;
+  if(close)for(let i=0;i<2;i++)labelCenters[i]=mix(labelCenters[i],90+180*i,P);
+  line(24*(1-crop),floor,336+24*crop,floor,ink,1.6);
+  line(xs[0]+left*.32*(1-crop),top,xs[1]-right*.32*(1-crop),top,'#536061',1,[3,4]);
   arrow(axis,top,h,false,R<2?endgap:0);
   for(let j=0;j<2;j++){
    const unit=units[j],size=sizes[j]*h,x=xs[j];
    if(j===small&&scale>1.001){
     const sign=j===0?1:-1;
-    line(x+sign*widths[j]*.54,floor-size,axis,floor-size,red,1.2,[3,3]);
+    line(x+sign*widths[j]*.54*(1-crop),floor-size,axis,floor-size,red,1.2,[3,3]);
     if(scale>2.002){
      const interval=scale>1000?200:scale>340?100:scale>140?50:scale>58?20:scale>23?10:scale>10?5:scale>6?2:1;
      for(let n=interval;n<scale-.02;n+=interval){
@@ -1208,7 +1243,14 @@ function paint(c,H,pair,units,t,age,selected,bounce){
      }
     }
    }
+   if(crop){
+    c.save();c.beginPath();
+    const border=axis+(j?1:-1)*(14.5+1.5*P);
+    if(j===0)c.rect(0,0,border,H);else c.rect(border,0,360-border,H);
+    c.clip()
+   }
    pile(j,x,floor,size);
+   if(crop)c.restore();
    if((unit.k==='a'||unit.k==='l')&&size>14){
     const px=x+widths[j]*((unit.k==='a'?471/687:193/264)-.5);
     const py=floor-size-bounceBy(j);
@@ -1272,15 +1314,17 @@ function start(stage,ctx){
  const S=ctx.settings,idx=ctx.levelIndex,root=stage.closest('.ayn'),foot=root.querySelector('#foot'),timer=root.querySelector('#timer');
  const tough=(idx+1)%5===0,final=idx===99;
  const recent=ctx.store.history??=[];let pair=sequence[idx].slice(),prepared=null;if(Math.random()<.5)pair.reverse();
- let phase='load',choice=-1,elapsed=0,remaining=7000,deadline=0,time=0,skip=-1,duration=0,p=0,paused=false,dead=false,anim=0,epoch=0,units,board,c,H,lastTick=-1,alarmOff=0;
+ let phase='load',choice=-1,elapsed=0,remaining=7000,deadline=0,time=0,p=0,paused=false,dead=false,anim=0,epoch=0,units,board,c,H,lastTick=-1,alarmOff=0;
  const active=()=>!paused&&!dead;
  const winner=()=>Number(mm(pair[1])>mm(pair[0])),right=()=>choice===winner();
  const ro=new ResizeObserver(()=>{if(active()&&board&&board.isConnected)fit()});ro.observe(stage);
+ // Calm motion shows four held poses followed by the result, on the same clock.
+ function visibleProgress(){return ctx.calm()?Math.floor(p*4)/4:p}
  function frame(){
   if(!c)return;
-  const split=paint(c,H,pair,units,p,elapsed,choice,phase==='ask'&&!ctx.calm()?S.bounce:0);
+  const split=paint(c,H,pair,units,visibleProgress(),elapsed,choice,phase==='ask'&&!ctx.calm()?S.bounce:0);
   if(phase==='ask'&&stage.style.getPropertyValue('--split')!==split+'px')stage.style.setProperty('--split',split+'px');
-  if(phase==='move')timer.style.setProperty('--fill',String(easeS(p)));
+  if(phase==='move')timer.style.setProperty('--fill',String(revealEase(visibleProgress())));
  }
  function fit(){
   const w=board.clientWidth||360;H=(board.clientHeight||390)*360/w;
@@ -1313,27 +1357,23 @@ function start(stage,ctx){
   soundBank.verdict(right(),tough);
   if(choice===2){phase='timeout';return timeout()}
   phase='move';stage.dataset.phase=phase;
-  duration=ctx.calm()?200:Math.min(3000,1660+Math.log(gapRatio(pair))*275)*100/S.speed;
-  if(!ctx.calm())soundBank.begin(duration);
-  skip=-1;elapsed=0;p=0;time=performance.now();
+  elapsed=0;p=0;time=performance.now();
   interfaceState();frame();anim=requestAnimationFrame(flight)
  }
  function flight(now){
   if(!active()||phase!=='move')return;
-  const delta=Math.max(0,now-time);time=now;
-  const boost=skip<0?0:2.7*easeS((now-skip)/180);
-  elapsed+=delta*(1+boost);
-  p=lohi(elapsed/duration);
-  if(p<1)soundBank.frame(elapsed);
+  // A stalled frame must not skip the explanation.
+  const delta=lohi(now-time,0,80);time=Math.max(time,now);
+  elapsed+=delta;
+  p=lohi(elapsed/REVEAL_MS);
   frame();setNumbers();
   if(p<1){anim=requestAnimationFrame(flight);return}
-  soundBank.end();phase='done';stage.dataset.phase=phase;interfaceState();
-  if(right()&&tough){soundBank.celebrate();if(!ctx.calm())shower(stage,final)}
+  phase='done';stage.dataset.phase=phase;interfaceState();
+  if(right()&&tough){soundBank.celebrate(final);if(!ctx.calm())shower(stage,final)}
  }
- function quick(){if(phase==='move'&&skip<0&&active())skip=performance.now()}
  function setNumbers(){
   const eq=$('.formula');
-  const txt=equation(pair,easeS(p));if(txt!==eq.textContent)eq.textContent=txt;
+  const txt=equation(pair,revealEase(visibleProgress()));if(txt!==eq.textContent)eq.textContent=txt;
   eq.style.fontSize=Math.min(25,Math.round(490/Math.max(15,txt.length)))+'px';
  }
  function advance(){
@@ -1356,7 +1396,6 @@ function start(stage,ctx){
   $('.headline').style.fontSize=ask?'36.5px':Math.min(35,635/(captionFor(pair).length+1))+'px';
   $('.equation').hidden=ask;$('.info').hidden=!done;
   for(const b of all('[data-answer]'))b.hidden=!ask;
-  $('.fast').hidden=phase!=='move';
   if(ask){
    $('.spoken').textContent='Which is bigger? '+pair.map(k=>labels(k)+', '+spec(k).measure).join(' or ')+(S.timed?'? Seven seconds.':'?');
   }else setNumbers();
@@ -1364,7 +1403,7 @@ function start(stage,ctx){
    foot.classList.remove('wait','unlimited');
    const r=gapRatio(pair),delta=mm(pair[winner()])-mm(pair[1-winner()]);
    const line=right()?(final?'100 levels cleared!':tough?'Tough level cleared!':'Correct!'):'Same level, new pair';
-   const bits=r<1.35?'Only '+formatDistance(delta)+' apart':r<2?formatDistance(delta)+' apart':'';
+   const bits=closeView(pair)?'Only '+formatDistance(delta)+' apart':r<2?formatDistance(delta)+' apart':'';
    $('.endline').innerHTML='<span class="'+(right()?'good':'bad')+'">'+line+'</span>'+(bits?'<span class="gapLabel">'+bits+'</span>':'');
    $('.spoken').textContent=line+' '+$('.formula').textContent+'. '+pairFact(pair);
    ctx.primary(right()?final||ctx.practice?'Home':'Next level':'Try again',advance);
@@ -1375,8 +1414,8 @@ function start(stage,ctx){
  function mountBoard(){
   stage.innerHTML='<h1 class="headline"></h1><div class="equation"><span class="formula"></span><button class="info" aria-label="Show comparison details" aria-expanded="false">?</button></div>'+
    '<div class="plotArea"><canvas aria-hidden="true"></canvas>'+pair.map((k,j)=>'<button class="answer" data-answer="'+j+'" aria-label="'+labels(k)+' · '+spec(k).measure+'"></button>').join('')+'</div>'+
-   '<button class="fast" aria-label="Speed up"></button><div class="endline"></div><div class="detail" hidden><button aria-label="Close details">×</button><h2>How it adds up</h2><p class="explain"></p><div class="math"></div></div><span class="spoken" aria-live="polite"></span>';
-  board=$('canvas');$('.fast').onclick=quick;
+   '<div class="endline"></div><div class="detail" hidden><button aria-label="Close details">×</button><h2>How it adds up</h2><p class="explain"></p><div class="math"></div></div><span class="spoken" aria-live="polite"></span>';
+  board=$('canvas');
   all('[data-answer]').forEach((b,j)=>b.onclick=()=>answer(j));
   $('.info').onclick=()=>{
     if(dismiss())return;
@@ -1389,7 +1428,7 @@ function start(stage,ctx){
   if(phase==='ask'){
     deadline=performance.now()+remaining;time=performance.now()-elapsed;lastTick=time;count(performance.now())
   }else if(phase==='move'){
-    time=performance.now();skip=-1;anim=requestAnimationFrame(flight)
+    time=performance.now();anim=requestAnimationFrame(flight)
   }else if(right()&&final&&!ctx.calm())shower(stage,true)
  }
  async function begin(){
@@ -1425,7 +1464,7 @@ function start(stage,ctx){
    const k=e.key.toLowerCase();
    if(phase==='ask'&&['1','2','a','b','arrowleft','arrowright'].includes(k))answer(+['2','b','arrowright'].includes(k));
    else if(['enter',' '].includes(k)&&!e.target.matches('button')){
-    if(phase==='move')quick();else if(phase==='done'||phase==='timeout')advance();else return;
+    if(phase==='done'||phase==='timeout')advance();else return;
    }else return;e.preventDefault()
   }
  }
@@ -1433,8 +1472,8 @@ function start(stage,ctx){
 ;
 const transit=AynShell.create({
  id:'transit-wib-scale-100',title:['Which is','bigger?'],levels:sequence,
- defaults:{sound:true,music:true,effects:true,musicVolume:75,fxVolume:80,track:'Science mix',notes:true,ticks:true,cheer:true,timed:true,haptics:true,calm:false,bounce:5,speed:100},
- howTo:['Tap the object with the larger real-life measurement. The label tells you what counts.','Watch one object measure the other. Tap to speed up, then choose Next level.','Miss or run out of time? Try a new pair at the same level.'],
+ defaults:{sound:true,music:true,effects:true,musicVolume:75,fxVolume:80,track:'Science mix',ticks:true,cheer:true,timed:true,haptics:true,calm:false,bounce:5},
+ howTo:['Tap the object with the larger real-life measurement. The label tells you what counts.','Watch the smaller object measure the larger one. Choose Next level when you’re ready.','Miss or run out of time? Try a new pair at the same level.'],
  game:{start}
 });
 
