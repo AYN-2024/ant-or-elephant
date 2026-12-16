@@ -1,3 +1,15 @@
+# Which is bigger?
+
+[Play Transit 100](https://ayn-2024.github.io/ant-or-elephant/TRANSIT-100.html) · [Play the previous Transit 100](https://ayn-2024.github.io/ant-or-elephant/TRANSIT-100-Classic.html)
+
+Tap the object with the larger real-world measurement. The label above each object tells you which part counts. You have seven seconds by default. After your choice, the smaller object measures the larger one. Tap **?** for details or **Next level** to continue. A wrong answer or timeout gives you a fresh pair on the same level.
+
+Both versions save progress in the browser. The new game copies any previous Transit progress on first launch and keeps its own progress after that. The original three-skin game remains at the repository's root link.
+
+[Font licenses](wib/licenses.txt)
+
+---
+
 # Ant or Elephant?
 
 **AYN Beirut · Playtest · V16**
