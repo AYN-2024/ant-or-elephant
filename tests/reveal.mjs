@@ -12,13 +12,21 @@ assert.equal(sha(read('TRANSIT-100-Classic.html')), '9d4b26bdeba7a8bce309f9f990a
 
 // Execute the shipped game. Substitute the shell, renderer and clock, leaving the real round logic intact.
 const script = read(file).toString().match(/<script>([\s\S]*?)<\/script>/)[1];
-let now, raf, progress;
-const celebrations = [], noop = () => {};
+let now, progress;
+const celebrations = [], showers = [], frames = new Set(), noop = () => {};
+function confettiCanvas() {
+  const c = {setAttribute: noop, remove() { this.isConnected = false; }, fills: 0};
+  const context = {scale: noop, clearRect: noop, save: noop, restore: noop, translate: noop,
+    rotate: noop, fillRect() { c.fills++; }};
+  c.getContext = () => context;
+  showers.push(c);
+  return c;
+}
 const { transit, mm, equation, pairFact, REVEAL_MS, revealEase, closeView, gapRatio, homePoster, images, geometry, render } =
   runInNewContext(script + `
     Math.random = () => .75;
     warm = k => ({width: images[k].w, height: images[k].h});
-    ahead = shower = () => {};
+    ahead = () => {};
     const render = paint;
     paint = recordFrame;
     soundBank = audioSpy;
@@ -26,22 +34,24 @@ const { transit, mm, equation, pairFact, REVEAL_MS, revealEase, closeView, gapRa
   `, {
     window: {}, AynShell: {create: cfg => cfg}, devicePixelRatio: 1,
     ResizeObserver: class { observe() {} disconnect() {} },
-    performance: {now: () => now}, requestAnimationFrame: f => raf = f, cancelAnimationFrame: noop,
+    document: {createElement: confettiCanvas}, performance: {now: () => now},
+    requestAnimationFrame: f => { frames.add(f); return f; }, cancelAnimationFrame: f => frames.delete(f),
     recordFrame: (c, h, pair, units, p) => { progress = p; return 180; },
     audioSpy: {tick: noop, verdict: noop, stop: noop, celebrate: final => celebrations.push(!!final)}
   });
 const {levels, defaults, game} = transit;
 assert.deepEqual([...homePoster().matchAll(/<image href="([^"]+)"/g)].map(m => m[1]),
   [images.b.src, images.g.src], 'Home poster should reuse the in-game bus and giraffe');
-// Cover and level 5 must tell the same story. Read the real SVG viewBoxes so
+// Same scale, separate reference planes. Read the real SVG viewBoxes so
 // transparent padding or a stale aspect ratio cannot silently shrink an object.
 const poster = homePoster();
-assert.doesNotMatch(poster, /clip-path|hatch|<ellipse\b|<mask\b/i, 'Both figures must be visible on a single ground line');
+assert.match(poster, /id="open-hatch"/);
+assert.match(poster, /clip-path="url\([^)]*#passenger\)"/);
 const [busBox, giraffeBox] = Array.from(poster.matchAll(/<image\b[^>]+>/g), m =>
   Object.fromEntries([...m[0].matchAll(/\b(x|y|width|height)="([\d.]+)"/g)].map(q => [q[1], Number(q[2])])));
 const near = (a, b, name) => assert.ok(Math.abs(a-b) < 1e-6, name);
 near(giraffeBox.height / busBox.height, mm('g') / mm('b'), 'Preserve the level 5 scale');
-near(giraffeBox.y + giraffeBox.height, busBox.y + busBox.height, 'Same baseline for hooves and tires');
+near(giraffeBox.y + giraffeBox.height, busBox.y + 149, 'Passenger stands on the lower deck above the tires');
 for (const [k, box] of [['b', busBox], ['g', giraffeBox]]) {
   const src=images[k].src;
   const asset = src.startsWith('data:') ? Buffer.from(src.split(',')[1], 'base64') : read('wib/'+src.split('?')[0]);
@@ -109,12 +119,19 @@ for (const pair of [levels[4], [...levels[4]].reverse()]) {
   for (const h of [355, 460, 600]) for (let i = 0; i <= 20; i++) checkBus(pair, h, i / 20);
 }
 
-const tick = t => raf(now = t);
-async function exercise(levelIndex, {calm = false, stall = false} = {}) {
+function tick(t) {
+  now = t;
+  const callbacks = [...frames]; frames.clear();
+  for (const render of callbacks) render(now);
+}
+async function exercise(levelIndex, {calm = false, stall = false, pause = false} = {}) {
   const pair = levels[levelIndex];
+  const winner = Number(mm(pair[1]) > mm(pair[0])), tough = levelIndex % 5 === 4;
+  const claps = celebrations.length, sprays = showers.length;
   assert.equal(closeView(pair), gapRatio(pair) < 1.35);
   const buttons = [{}, {}], nodes = {};
   const stage = {
+    offsetHeight: 460, appendChild(canvas) { canvas.isConnected = true; },
     dataset: {}, closest: () => stage, querySelectorAll: () => buttons,
     querySelector: key => nodes[key] ??= {...stage}, setAttribute: noop,
     style: {setProperty: noop, getPropertyValue: noop}, classList: {add: noop, remove: noop, toggle: noop},
@@ -122,18 +139,37 @@ async function exercise(levelIndex, {calm = false, stall = false} = {}) {
   };
   now = 0;
   const settings = stall ? {...defaults, speed: 200, notes: true} : defaults;
+  let advance, advanced = false;
   const launch = () => game.start(stage, {levelIndex, settings, store: {}, calm: () => calm,
-    primary: noop, complete: noop, save: noop, haptic: noop});
-  if (!levelIndex) {
+    primary: (_, action) => advance = action, complete: noop, save: noop, haptic: noop,
+    next: () => { advanced = true; session.destroy(); }});
+  if (!levelIndex || levelIndex === 4) {
     const timeout = launch();
     await new Promise(setImmediate);
     tick(6999); assert.equal(stage.dataset.phase, 'ask');
     tick(7000); assert.equal(stage.dataset.phase, 'timeout');
     timeout.destroy(); now = 0;
+    const miss = launch();
+    await new Promise(setImmediate);
+    buttons[1 - winner].onclick();
+    for (let i = 0; i < 60; i++) tick(now + 50);
+    assert.equal(stage.dataset.phase, 'done');
+    miss.destroy(); now = 0;
+    assert.equal(celebrations.length, claps, 'No applause on timeout or miss');
+    assert.equal(showers.length, sprays, 'No confetti on timeout or miss');
   }
   const session = launch();
   await new Promise(setImmediate);
-  buttons[Number(mm(pair[1]) > mm(pair[0]))].onclick();
+  buttons[winner].onclick();
+  const checkEffects = () => {
+    assert.equal(celebrations.length, claps + Number(tough), 'Clap once on the correct tough tap');
+    assert.equal(showers.length, sprays + Number(tough && !calm), 'Confetti once on tap unless calm');
+  };
+  checkEffects();
+  const shower = showers[sprays];
+  if (shower) assert.ok(shower.fills > 0, 'Confetti painted in the tap frame');
+  buttons[winner].onclick();
+  checkEffects();
   assert.ok(!nodes['.fast']?.onclick, 'Unexpected fast-forward control');
   for (const key of ['Enter', ' ']) session.key({key, target: {matches: () => false}, preventDefault: noop});
   if (stall) {
@@ -142,6 +178,14 @@ async function exercise(levelIndex, {calm = false, stall = false} = {}) {
   }
   for (let t = stall ? 90 : 10; t < 3000; t += 10) {
     tick(now + 10);
+    if (pause && t === 750) {
+      session.pause();
+      assert.equal(frames.size, 0);
+      assert.equal(shower.isConnected, false);
+      session.resume();
+      assert.equal(shower.isConnected, levelIndex === 99, 'Only finale keeps its original particles');
+      checkEffects();
+    }
     const expected = calm ? Math.floor(t / 750) / 4 : t / 3000;
     assert.equal(progress, expected, `Level ${levelIndex+1} at ${t} ms`);
     if (t % 750 === 0) assert.equal(nodes['.formula'].textContent, equation(pair, revealEase(progress)));
@@ -152,21 +196,37 @@ async function exercise(levelIndex, {calm = false, stall = false} = {}) {
   assert.equal(stage.dataset.phase, 'done');
   assert.equal(progress, 1);
   assert.equal(nodes['.formula'].textContent, equation(pair, 1));
-  session.destroy();
+  if (pause) { session.pause(); session.resume(); }
+  checkEffects();
+  if (shower && !pause && (levelIndex === 4 || levelIndex === 99)) {
+    tick(5299); assert.ok(shower.isConnected);
+    tick(5300); assert.equal(shower.isConnected, levelIndex === 99, 'Only finale continues after 5.3s');
+  }
+  advance();
+  assert.ok(advanced);
+  if (shower) assert.equal(shower.isConnected, false, 'Next or Home clears confetti');
+  assert.equal(frames.size, 0, 'No stale frames after Next or Home');
 }
 for (const index of levels.keys()) await exercise(index);
 await exercise(1, {calm: true});
 await exercise(1, {stall: true});
 assert.deepEqual(celebrations, [...Array(19).fill(false), true], 'Celebrate tough wins, flag the finale');
+await exercise(4, {calm: true});
+await exercise(4, {pause: true});
+await exercise(99, {pause: true});
 
 // Verify what the real audio engine starts, with a silent test output and music disabled.
 const played = [];
 class AudioContext {
   currentTime = 0; sampleRate = 32000; state = 'running';
   createGain() { return {connect: noop, gain: {setTargetAtTime: noop, cancelScheduledValues: noop}}; }
-  createBuffer(_, n) { const data = new Float32Array(n); return {getChannelData: () => data}; }
+  createBuffer(_, n, rate) { const data = new Float32Array(n); return {duration: n / rate, getChannelData: () => data}; }
   createBufferSource() {
-    return {connect: noop, stop: noop, start() { played.push(sha(this.buffer.getChannelData(0))); }};
+    return {connect: noop, stop: noop, start(t) {
+      assert.ok(t <= .025, 'No delayed applause');
+      assert.equal(this.buffer.duration, 2, 'Preserve the full approved clip');
+      played.push(sha(this.buffer.getChannelData(0)));
+    }};
   }
 }
 const score = runInNewContext(read('wib/audio.js') + '\nscore', {AudioContext, atob, setTimeout: noop, clearInterval: noop});
@@ -179,5 +239,7 @@ score.preview('C'); score.preview('D');
 const [C, D] = played;
 assert.ok(C && D && C !== D);
 for (const final of [false, false, true]) score.celebrate(final);
+score.configure({sound: false}); score.celebrate();
+score.configure({sound: true, fxVolume: 0}); score.celebrate(true);
 assert.deepEqual(played, [C, D, C, D, D], 'Alternate C/D and always end on D');
 console.log('Passed: Classic, cover art, 100 questions, timer, three-second reveal, calm, stalls, bus framing and applause.');
